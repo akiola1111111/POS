@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Sales Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .card { transition: all 0.3s ease; }
+        .card:hover { transform: translateY(-3px); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Simple Header -->
+    <div class="bg-blue-600 text-white py-4">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center">
+                <h1 class="text-xl font-bold">
+                    <i class="fas fa-chart-simple mr-2"></i>
+                    Enhanced Sales Dashboard
+                </h1>
+                <div class="space-x-3">
+                    <a href="{% url 'home' %}" class="text-white hover:bg-blue-700 px-3 py-1 rounded">
+                        <i class="fas fa-home mr-1"></i>Home
+                    </a>
+                    <a href="{% url 'sales' %}" class="bg-green-500 hover:bg-green-600 px-3 py-1 rounded">
+                        <i class="fas fa-cash-register mr-1"></i>Sell
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-6">
+        <!-- Date -->
+        <div class="mb-6 text-center">
+            <h2 class="text-2xl font-bold text-gray-800 mb-1">
+                {{ today|date:"l, F d, Y" }}
+            </h2>
+            <p class="text-gray-600">Complete Sales Analytics</p>
+        </div>
+
+        <!-- Today vs Yesterday Comparison -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- Today's Summary -->
+            <div class="card bg-white rounded-xl shadow p-6 border-l-4 border-green-500">
+                <div class="flex items-center mb-4">
+                    <div class="bg-green-100 text-green-600 p-3 rounded-lg mr-4">
+                        <i class="fas fa-sun text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800">TODAY'S SUMMARY</h3>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                        <div>
+                            <p class="text-sm text-gray-600">Money Made Today</p>
+                            <p class="text-2xl font-bold text-green-600">GH₵ {{ today_revenue|floatformat:2 }}</p>
+                        </div>
+                        <i class="fas fa-money-bill-wave text-green-500 text-2xl"></i>
+                    </div>
+                    
+                    <div class="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                        <div>
+                            <p class="text-sm text-gray-600">Products Sold Today</p>
+                            <p class="text-2xl font-bold text-blue-600">{{ today_items_sold }} items</p>
+                        </div>
+                        <i class="fas fa-boxes text-blue-500 text-2xl"></i>
+                    </div>
+                    
+                    <div class="flex justify-between items-center p-3 bg-purple-50 rounded-lg">
+                        <div>
+                            <p class="text-sm text-gray-600">Number of Sales</p>
+                            <p class="text-2xl font-bold text-purple-600">{{ today_sales_count }} sales</p>
+                        </div>
+                        <i class="fas fa-receipt text-purple-500 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Yesterday's Summary -->
+            <div class="card bg-white rounded-xl shadow p-6 border-l-4 border-blue-500">
+                <div class="flex items-center mb-4">
+                    <div class="bg-blue-100 text-blue-600 p-3 rounded-lg mr-4">
+                        <i class="fas fa-moon text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800">YESTERDAY'S SUMMARY</h3>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                        <div>
+                            <p class="text-sm text-gray-600">Money Made Yesterday</p>
+                            <p class="text-2xl font-bold text-blue-600">GH₵ {{ yesterday_revenue|floatformat:2 }}</p>
+                        </div>
+                        <i class="fas fa-money-bill text-blue-500 text-2xl"></i>
+                    </div>
+                    
+                    <div class="flex justify-between items-center p-3 bg-gray-100 rounded-lg">
+                        <div>
+                            <p class="text-sm text-gray-600">Products Sold Yesterday</p>
+                            <p class="text-2xl font-bold text-gray-700">{{ yesterday_items_sold }} items</p>
+                        </div>
+                        <i class="fas fa-box text-gray-500 text-2xl"></i>
+                    </div>
+                    
+                    <div class="flex justify-between items-center p-3 bg-gray-100 rounded-lg">
+                        <div>
+                            <p class="text-sm text-gray-600">Number of Sales</p>
+                            <p class="text-2xl font-bold text-gray-700">{{ yesterday_sales_count }} sales</p>
+                        </div>
+                        <i class="fas fa-file-invoice text-gray-500 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TODAY'S PRODUCT SALES DETAILS -->
+        <div class="card bg-white rounded-xl shadow mb-8">
+            <div class="p-6 border-b">
+                <h3 class="text-lg font-bold text-gray-800">
+                    <i class="fas fa-chart-bar text-green-500 mr-2"></i>
+                    TODAY'S PRODUCT SALES
+                </h3>
+                <p class="text-gray-600 text-sm mt-1">Detailed sales per product today</p>
+            </div>
+            
+            {% if today_product_sales %}
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Product</th>
+                            <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Quantity Sold</th>
+                            <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Unit Price</th>
+                            <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Total Revenue</th>
+                            <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Left in Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in today_product_sales %}
+                        <tr class="border-t hover:bg-gray-50">
+                            <td class="py-3 px-4">
+                                <div class="flex items-center">
+                                    <div class="bg-blue-100 p-2 rounded mr-3">
+                                        <i class="fas fa-box text-blue-600"></i>
+                                    </div>
+                                    <span class="font-medium">{{ product.product__name|truncatechars:25 }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="inline-block bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-medium">
+                                    {{ product.total_quantity }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="text-gray-700">GH₵ {{ product.average_price|floatformat:2 }}</span>
+                            </td>
+                            <td class="py-3 px-4 font-bold text-green-600">
+                                GH₵ {{ product.total_revenue|floatformat:2 }}
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="inline-block {% if product.stock_remaining <= 5 %}bg-red-100 text-red-700{% else %}bg-gray-100 text-gray-700{% endif %} px-3 py-1 rounded-full text-sm font-medium">
+                                    {{ product.stock_remaining }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-8 text-center text-gray-500">
+                <i class="fas fa-chart-bar text-3xl mb-3 block"></i>
+                <p>No product sales today yet</p>
+                <p class="text-sm mt-2">Start selling to see product details here</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- WEEKLY TOP PRODUCTS -->
+        <div class="card bg-white rounded-xl shadow mb-8">
+            <div class="p-6 border-b">
+                <h3 class="text-lg font-bold text-gray-800">
+                    <i class="fas fa-trophy text-yellow-500 mr-2"></i>
+                    TOP PRODUCTS THIS WEEK (Last 7 Days)
+                </h3>
+                <p class="text-gray-600 text-sm mt-1">Best performing products this week</p>
+            </div>
+            
+            {% if weekly_product_sales %}
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Product</th>
+                            <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Weekly Quantity</th>
+                            <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Average Price</th>
+                            <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Weekly Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in weekly_product_sales %}
+                        <tr class="border-t hover:bg-gray-50">
+                            <td class="py-3 px-4">
+                                <div class="flex items-center">
+                                    <div class="{% if forloop.first %}bg-yellow-100 text-yellow-600{% elif forloop.counter <= 3 %}bg-orange-100 text-orange-600{% else %}bg-blue-100 text-blue-600{% endif %} p-2 rounded mr-3">
+                                        <i class="fas fa-{% if forloop.first %}crown{% elif forloop.counter <= 3 %}star{% else %}box{% endif %}"></i>
+                                    </div>
+                                    <span class="font-medium">{{ product.product__name|truncatechars:25 }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="inline-block {% if forloop.first %}bg-yellow-100 text-yellow-700{% elif forloop.counter <= 3 %}bg-orange-100 text-orange-700{% else %}bg-blue-100 text-blue-700{% endif %} px-3 py-1 rounded-full text-sm font-medium">
+                                    {{ product.total_quantity }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="text-gray-700">GH₵ {{ product.average_price|floatformat:2 }}</span>
+                            </td>
+                            <td class="py-3 px-4 font-bold text-green-600">
+                                GH₵ {{ product.total_revenue|floatformat:2 }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-8 text-center text-gray-500">
+                <i class="fas fa-trophy text-3xl mb-3 block"></i>
+                <p>No weekly product sales data</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- ALL-TIME STATS -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="card bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-xl p-6">
+                <div class="flex items-center mb-4">
+                    <div class="bg-green-500 text-white p-3 rounded-lg mr-4">
+                        <i class="fas fa-wallet text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600">All Time Revenue</p>
+                        <p class="text-2xl font-bold text-gray-800">GH₵ {{ total_revenue|floatformat:2 }}</p>
+                    </div>
+                </div>
+                <p class="text-sm text-green-600">
+                    <i class="fas fa-chart-line mr-1"></i>
+                    From {{ total_sales_count }} total sales
+                </p>
+            </div>
+            
+            <div class="card bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-6">
+                <div class="flex items-center mb-4">
+                    <div class="bg-blue-500 text-white p-3 rounded-lg mr-4">
+                        <i class="fas fa-boxes-stacked text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600">All Time Items Sold</p>
+                        <p class="text-2xl font-bold text-gray-800">{{ total_items_sold }}</p>
+                    </div>
+                </div>
+                <p class="text-sm text-blue-600">
+                    <i class="fas fa-calculator mr-1"></i>
+                    Average {{ average_items_per_sale|floatformat:1 }} per sale
+                </p>
+            </div>
+            
+            <div class="card bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-xl p-6">
+                <div class="flex items-center mb-4">
+                    <div class="bg-purple-500 text-white p-3 rounded-lg mr-4">
+                        <i class="fas fa-calculator text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600">Average Sale Value</p>
+                        <p class="text-2xl font-bold text-gray-800">
+                            GH₵ {{ average_sale_value|floatformat:2 }}
+                        </p>
+                    </div>
+                </div>
+                <p class="text-sm text-purple-600">
+                    <i class="fas fa-balance-scale mr-1"></i>
+                    Average money per customer
+                </p>
+            </div>
+        </div>
+
+        <!-- 7-DAY SALES TREND -->
+        <div class="card bg-white rounded-xl shadow mb-8">
+            <div class="p-6 border-b">
+                <h3 class="text-lg font-bold text-gray-800">
+                    <i class="fas fa-chart-line text-blue-500 mr-2"></i>
+                    7-DAY SALES TREND
+                </h3>
+                <p class="text-gray-600 text-sm mt-1">Daily performance overview</p>
+            </div>
+            
+            <div class="p-6">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Date</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Revenue</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Sales</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Items Sold</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Top Product</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for day in last_7_days %}
+                            <tr class="border-t hover:bg-gray-50">
+                                <td class="py-3 px-4">
+                                    <span class="font-medium {% if day.date == today %}text-green-600{% elif day.date == yesterday %}text-blue-600{% else %}text-gray-700{% endif %}">
+                                        {{ day.date|date:"D, M d" }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <span class="font-bold {% if day.revenue > 0 %}text-green-600{% else %}text-gray-500{% endif %}">
+                                        GH₵ {{ day.revenue|floatformat:2 }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-sm">
+                                        {{ day.count }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <span class="bg-blue-50 text-blue-700 px-2 py-1 rounded text-sm">
+                                        {{ day.items }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <span class="text-sm text-gray-600">{{ day.top_product|truncatechars:20 }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- RECENT SALES -->
+        <div class="card bg-white rounded-xl shadow">
+            <div class="p-6 border-b">
+                <h3 class="text-lg font-bold text-gray-800">
+                    <i class="fas fa-history text-gray-500 mr-2"></i>
+                    RECENT SALES (Last 10)
+                </h3>
+            </div>
+            
+            <div class="divide-y">
+                {% if recent_sales %}
+                    {% for sale in recent_sales %}
+                    <div class="p-4 hover:bg-gray-50">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="flex items-center mb-1">
+                                    <span class="font-mono text-sm text-blue-600 bg-blue-50 px-2 py-1 rounded">
+                                        #{{ sale.sale_id|truncatechars:10 }}
+                                    </span>
+                                    <span class="ml-3 text-sm text-gray-500">
+                                        {{ sale.sale_date|date:"M d, h:i A" }}
+                                    </span>
+                                </div>
+                                <p class="text-sm text-gray-600">
+                                    {{ sale.items.count }} items • GH₵ {{ sale.total_amount|floatformat:2 }}
+                                </p>
+                            </div>
+                            <div class="flex space-x-2">
+                                <a href="{% url 'sale_detail' sale.id %}" 
+                                   class="text-blue-600 hover:text-blue-800 text-sm">
+                                    <i class="fas fa-eye mr-1"></i>View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="p-8 text-center text-gray-500">
+                        <i class="fas fa-receipt text-3xl mb-3 block"></i>
+                        <p>No recent sales</p>
+                        <a href="{% url 'sales' %}" class="text-blue-600 hover:underline text-sm mt-2 inline-block">
+                            Make your first sale
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- NAVIGATION -->
+        <div class="mt-8 p-4 bg-white rounded-xl shadow">
+            <div class="flex flex-col sm:flex-row justify-center space-y-3 sm:space-y-0 sm:space-x-4">
+                <a href="{% url 'sales_reports' %}" 
+                   class="inline-flex items-center justify-center bg-purple-500 hover:bg-purple-600 text-white px-6 py-3 rounded-lg">
+                    <i class="fas fa-file-alt mr-2"></i>
+                    Detailed Reports
+                </a>
+                <a href="{% url 'list' %}" 
+                   class="inline-flex items-center justify-center bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg">
+                    <i class="fas fa-boxes mr-2"></i>
+                    Product Inventory
+                </a>
+                <a href="{% url 'sales' %}" 
+                   class="inline-flex items-center justify-center bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg">
+                    <i class="fas fa-cash-register mr-2"></i>
+                    New Sale
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

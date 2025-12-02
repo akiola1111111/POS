@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt - {{ sale.sale_id }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Print styles */
+        @media print {
+            .no-print { display: none !important; }
+            body { 
+                font-family: 'Courier New', monospace;
+                font-size: 9pt;
+                background: white !important;
+                margin: 0;
+                padding: 0;
+            }
+            .receipt-container { 
+                width: 76mm;
+                margin: 0 auto;
+                padding: 0;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .print-title { font-size: 11pt !important; }
+            .print-text { font-size: 8pt !important; }
+            table { margin: 2mm 0 !important; }
+            th, td { padding: 1mm 0 !important; }
+        }
+        
+        /* Status badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+        .status-pending { background-color: #fbbf24; color: #78350f; }
+        .status-finalized { background-color: #60a5fa; color: #1e40af; }
+        .status-completed { background-color: #34d399; color: #065f46; }
+        
+        /* Compact layout */
+        .compact-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            margin: 2px;
+        }
+        .compact-form { display: inline; }
+        
+        /* Print completion reminder */
+        .print-reminder {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            border: 2px solid #3b82f6;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            max-width: 300px;
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Print Completion Reminder (Hidden by default) -->
+    <div id="printReminder" class="print-reminder no-print">
+        <div class="flex items-start">
+            <div class="flex-shrink-0 text-blue-500 text-xl mr-3">
+                <i class="fas fa-print"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-gray-800">Receipt Printed!</h4>
+                <p class="text-sm text-gray-600 mt-1">
+                    Please complete the sale to deduct stock from inventory.
+                </p>
+                <div class="mt-3 flex space-x-2">
+                    <form method="post" action="{% url 'mark_sale_completed' sale.id %}" class="flex-1">
+                        {% csrf_token %}
+                        <button type="submit" 
+                                class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded text-sm">
+                            <i class="fas fa-check mr-1"></i>Complete Sale
+                        </button>
+                    </form>
+                    <button onclick="hideReminder()" 
+                            class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 py-2 rounded text-sm">
+                        Later
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Small Action Bar -->
+    <div class="bg-white shadow-sm border-b no-print">
+        <div class="container mx-auto px-4 py-2">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <a href="{% url 'sales' %}" class="text-blue-600 hover:text-blue-800 text-sm">
+                        <i class="fas fa-arrow-left mr-1"></i>Back to Sales
+                    </a>
+                    <span class="text-gray-600 text-sm">
+                        <i class="fas fa-receipt mr-1"></i>{{ sale.sale_id }}
+                        <span class="status-badge status-{{ sale.status }}">
+                            <i class="fas {% if sale.status == 'pending' %}fa-clock{% elif sale.status == 'finalized' %}fa-print{% elif sale.status == 'completed' %}fa-check-circle{% endif %} mr-1"></i>
+                            {{ sale.get_status_display }}
+                        </span>
+                    </span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    {% if sale.status == 'finalized' %}
+                        <button onclick="printAndRemind()" class="compact-btn bg-blue-500 hover:bg-blue-600 text-white rounded">
+                            <i class="fas fa-print mr-1"></i>Print Receipt
+                        </button>
+                        <form method="post" action="{% url 'mark_sale_completed' sale.id %}" class="compact-form">
+                            {% csrf_token %}
+                            <button type="submit" 
+                                    onclick="return confirm('Complete this sale? Stock will be permanently deducted from inventory.')"
+                                    class="compact-btn bg-green-500 hover:bg-green-600 text-white rounded">
+                                <i class="fas fa-check-circle mr-1"></i>Complete Sale
+                            </button>
+                        </form>
+                        <a href="{% url 'return_to_sales' sale.id %}" 
+                           onclick="return confirm('Return to edit this sale?')"
+                           class="compact-btn bg-yellow-500 hover:bg-yellow-600 text-white rounded">
+                            <i class="fas fa-edit mr-1"></i>Edit Sale
+                        </a>
+                    {% elif sale.status == 'completed' %}
+                        <button onclick="window.print()" class="compact-btn bg-blue-500 hover:bg-blue-600 text-white rounded">
+                            <i class="fas fa-print mr-1"></i>Print Copy
+                        </button>
+                        <a href="{% url 'sales' %}" class="compact-btn bg-gray-500 hover:bg-gray-600 text-white rounded">
+                            <i class="fas fa-plus mr-1"></i>New Sale
+                        </a>
+                    {% else %}
+                        <a href="{% url 'sales' %}" class="compact-btn bg-blue-500 hover:bg-blue-600 text-white rounded">
+                            <i class="fas fa-shopping-cart mr-1"></i>Continue Sale
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Container -->
+    <div class="container mx-auto p-2 receipt-container">
+        <!-- Receipt Content -->
+        <div class="bg-white p-4 border rounded-lg shadow-sm">
+            <!-- Header -->
+            <div class="text-center mb-4">
+                <h1 class="print-title text-lg font-bold text-gray-800">YOUR STORE</h1>
+                <p class="print-text text-gray-600">123 Market St, City</p>
+                <p class="print-text text-gray-600">Phone: (123) 456-7890</p>
+                <div class="border-t border-dashed border-gray-300 my-2"></div>
+                <h2 class="print-title text-base font-bold">SALES RECEIPT</h2>
+                <p class="print-text text-gray-600">
+                    No: {{ sale.sale_id }} | {{ sale.sale_date|date:"M d, Y H:i" }}
+                </p>
+                <p class="print-text text-gray-600">Cashier: {{ sale.sold_by.username }}</p>
+            </div>
+
+            <!-- Items Table -->
+            <div class="mb-4">
+                <table class="w-full text-xs">
+                    <thead>
+                        <tr class="border-b border-gray-300">
+                            <th class="text-left py-1 font-medium">ITEM</th>
+                            <th class="text-right py-1 font-medium">QTY</th>
+                            <th class="text-right py-1 font-medium">PRICE</th>
+                            <th class="text-right py-1 font-medium">TOTAL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in sale_items %}
+                        <tr class="border-b border-gray-200">
+                            <td class="py-1">{{ item.product.name|truncatechars:20 }}</td>
+                            <td class="text-right py-1">{{ item.quantity_sold }}</td>
+                            <td class="text-right py-1">GH₵{{ item.price_at_sale|floatformat:2 }}</td>
+                            <td class="text-right py-1 font-medium">GH₵{{ item.subtotal|floatformat:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Total -->
+            <div class="border-t border-gray-300 pt-2 mb-4">
+                <div class="flex justify-between items-center">
+                    <span class="font-medium">TOTAL ITEMS:</span>
+                    <span>{{ sale_items|length }}</span>
+                </div>
+                <div class="flex justify-between items-center mt-1">
+                    <span class="text-lg font-bold">GRAND TOTAL:</span>
+                    <span class="text-lg font-bold text-green-600">GH₵{{ sale.total_amount|floatformat:2 }}</span>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center border-t border-gray-300 pt-3">
+                <p class="print-text text-gray-600 italic">Thank you for your business!</p>
+                <p class="print-text text-gray-500 text-xs mt-1">Please keep this receipt for your records</p>
+                
+                {% if sale.status == 'finalized' %}
+                <div class="mt-3 p-2 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700 no-print">
+                    <div class="flex items-start">
+                        <i class="fas fa-info-circle mr-2 mt-0.5"></i>
+                        <div>
+                            <strong>Important:</strong> Stock has NOT been deducted yet.
+                            <p class="mt-1">After printing, click <strong>"Complete Sale"</strong> to permanently deduct stock from inventory.</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Actions (Non-print) -->
+        <div class="mt-3 grid grid-cols-2 gap-2 no-print">
+            <a href="{% url 'sales_dashboard' %}" class="bg-purple-500 hover:bg-purple-600 text-white text-center py-2 rounded text-sm">
+                <i class="fas fa-chart-line mr-1"></i>Dashboard
+            </a>
+            <a href="{% url 'list' %}" class="bg-gray-500 hover:bg-gray-600 text-white text-center py-2 rounded text-sm">
+                <i class="fas fa-boxes mr-1"></i>Products
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Show/hide reminder functions
+        function showReminder() {
+            document.getElementById('printReminder').style.display = 'block';
+        }
+        
+        function hideReminder() {
+            document.getElementById('printReminder').style.display = 'none';
+        }
+        
+        // Combined print and reminder function
+        function printAndRemind() {
+            window.print();
+            
+            // Show reminder after a short delay (to ensure print dialog is closed)
+            setTimeout(function() {
+                {% if sale.status == 'finalized' %}
+                showReminder();
+                {% endif %}
+            }, 1000);
+        }
+        
+        // Listen for print completion
+        window.addEventListener('afterprint', function() {
+            {% if sale.status == 'finalized' %}
+            // Show reminder when print is done
+            setTimeout(showReminder, 500);
+            {% endif %}
+        });
+        
+        // Auto-print for finalized sales (optional)
+        window.addEventListener('load', function() {
+            {% if sale.status == 'finalized' and not request.GET.noauto %}
+                // Uncomment to auto-print when page loads
+                // printAndRemind();
+            {% endif %}
+        });
+        
+        // Hide reminder if clicking outside
+        document.addEventListener('click', function(event) {
+            const reminder = document.getElementById('printReminder');
+            if (reminder.style.display === 'block' && !reminder.contains(event.target)) {
+                hideReminder();
+            }
+        });
+    </script>
+</body>
+</html>
